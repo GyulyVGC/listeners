@@ -1,4 +1,4 @@
-use crate::helpers::{SystemLoad, cleanup, save_chart_svg, save_info_txt};
+use crate::helpers::{SystemLoad, save_chart_svg, save_info_txt};
 use criterion::{Criterion, criterion_group, criterion_main};
 use std::hint::black_box;
 
@@ -21,16 +21,15 @@ fn benchmark_get_all(c: &mut Criterion, system_load: SystemLoad) {
     let id = format!("get_all_{system_load}");
 
     // prepare bench
-    let (childs, bench_info) = system_load.activate();
+    let (_processes, bench_info) = system_load.activate();
 
-    c.bench_function(&id, |b| b.iter(|| black_box(listeners::get_all())));
+    c.bench_function(&id, |b| {
+        b.iter(|| black_box(listeners::get_all().expect("failed to enumerate benchmark sockets")))
+    });
 
     // save files
     save_chart_svg(&id, &bench_info);
     save_info_txt(&id, &bench_info);
-
-    // cleanup bench
-    cleanup(childs);
 }
 
 criterion_group!(
