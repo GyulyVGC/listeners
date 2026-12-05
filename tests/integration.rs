@@ -146,6 +146,7 @@ fn test_udp() {
         assert!(!l.process.name.is_empty());
         #[cfg(not(target_os = "openbsd"))]
         assert!(!l.process.path.is_empty());
+        assert_eq!(l.process.pid, std::process::id());
         l.process == process_by_port
     });
 
@@ -181,6 +182,7 @@ fn test_tcp() {
         assert!(!l.process.name.is_empty());
         #[cfg(not(target_os = "openbsd"))]
         assert!(!l.process.path.is_empty());
+        assert_eq!(l.process.pid, std::process::id());
         l.process == process_by_port
     });
 
@@ -216,6 +218,7 @@ fn test_tcp6() {
         assert!(!l.process.name.is_empty());
         #[cfg(not(target_os = "openbsd"))]
         assert!(!l.process.path.is_empty());
+        assert_eq!(l.process.pid, std::process::id());
         l.process == process_by_port
     });
 
@@ -251,6 +254,7 @@ fn test_udp6() {
         assert!(!l.process.name.is_empty());
         #[cfg(not(target_os = "openbsd"))]
         assert!(!l.process.path.is_empty());
+        assert_eq!(l.process.pid, std::process::id());
         l.process == process_by_port
     });
 
