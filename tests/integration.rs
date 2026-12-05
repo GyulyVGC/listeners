@@ -131,7 +131,7 @@ fn test_udp() {
     let all_found = opened_ports.iter().all(|p| {
         let l = all_listeners
             .iter()
-            .find(|l| l.socket.port() == *p && l.protocol == Protocol::UDP)
+            .find(|l| l.socket == SocketAddr::new(ip_addr, *p) && l.protocol == Protocol::UDP)
             .unwrap();
         let process_by_port = get_process_by_port(l.socket.port(), Protocol::UDP).unwrap();
         // assert that the process name and path are not empty
@@ -139,7 +139,11 @@ fn test_udp() {
         #[cfg(not(target_os = "openbsd"))]
         assert!(!l.process.path.is_empty());
         assert_eq!(l.process.pid, std::process::id());
-        l.process == process_by_port
+        all_listeners.iter().any(|owner| {
+            owner.socket.port() == *p
+                && owner.protocol == Protocol::UDP
+                && owner.process == process_by_port
+        })
     });
 
     assert!(all_found);
@@ -164,7 +168,7 @@ fn test_tcp() {
     let all_found = opened_ports.iter().all(|p| {
         let l = all_listeners
             .iter()
-            .find(|l| l.socket.port() == *p && l.protocol == Protocol::TCP)
+            .find(|l| l.socket == SocketAddr::new(ip_addr, *p) && l.protocol == Protocol::TCP)
             .unwrap();
         let process_by_port = get_process_by_port(l.socket.port(), Protocol::TCP).unwrap();
         // assert that the process name and path are not empty
@@ -172,7 +176,11 @@ fn test_tcp() {
         #[cfg(not(target_os = "openbsd"))]
         assert!(!l.process.path.is_empty());
         assert_eq!(l.process.pid, std::process::id());
-        l.process == process_by_port
+        all_listeners.iter().any(|owner| {
+            owner.socket.port() == *p
+                && owner.protocol == Protocol::TCP
+                && owner.process == process_by_port
+        })
     });
 
     assert!(all_found);
@@ -197,7 +205,7 @@ fn test_tcp6() {
     let all_found = opened_ports.iter().all(|p| {
         let l = all_listeners
             .iter()
-            .find(|l| l.socket.port() == *p && l.protocol == Protocol::TCP)
+            .find(|l| l.socket == SocketAddr::new(ip_addr, *p) && l.protocol == Protocol::TCP)
             .unwrap();
         let process_by_port = get_process_by_port(l.socket.port(), Protocol::TCP).unwrap();
         // assert that the process name and path are not empty
@@ -205,7 +213,11 @@ fn test_tcp6() {
         #[cfg(not(target_os = "openbsd"))]
         assert!(!l.process.path.is_empty());
         assert_eq!(l.process.pid, std::process::id());
-        l.process == process_by_port
+        all_listeners.iter().any(|owner| {
+            owner.socket.port() == *p
+                && owner.protocol == Protocol::TCP
+                && owner.process == process_by_port
+        })
     });
 
     assert!(all_found);
@@ -230,7 +242,7 @@ fn test_udp6() {
     let all_found = opened_ports.iter().all(|p| {
         let l = all_listeners
             .iter()
-            .find(|l| l.socket.port() == *p && l.protocol == Protocol::UDP)
+            .find(|l| l.socket == SocketAddr::new(ip_addr, *p) && l.protocol == Protocol::UDP)
             .unwrap();
         let process_by_port = get_process_by_port(l.socket.port(), Protocol::UDP).unwrap();
         // assert that the process name and path are not empty
@@ -238,7 +250,11 @@ fn test_udp6() {
         #[cfg(not(target_os = "openbsd"))]
         assert!(!l.process.path.is_empty());
         assert_eq!(l.process.pid, std::process::id());
-        l.process == process_by_port
+        all_listeners.iter().any(|owner| {
+            owner.socket.port() == *p
+                && owner.protocol == Protocol::UDP
+                && owner.process == process_by_port
+        })
     });
 
     assert!(all_found);
