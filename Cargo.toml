@@ -37,7 +37,7 @@ rustix = {version = "1.1", features = ["fs"]}
 [target.'cfg(any(target_os = "freebsd", target_os = "openbsd", target_os = "netbsd"))'.dependencies]
 libc = "0.2.183"
 
-[target.'cfg(any(target_os = "freebsd", target_os = "netbsd"))'.build-dependencies]
+[target.'cfg(target_os = "freebsd")'.build-dependencies]
 cc = "1.13"
 
 [dev-dependencies]

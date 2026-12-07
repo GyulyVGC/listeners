@@ -265,12 +265,13 @@ fn test_udp6() {
 fn test_tcp_listen_state() {
     let ip = IpAddr::V4(Ipv4Addr::new(127, 0, 0, 1));
     let socket = TcpListener::bind(SocketAddr::new(ip, 0)).unwrap();
-    let port = socket.local_addr().unwrap().port();
+    let addr = socket.local_addr().unwrap();
 
+    // Match the full address: another socket elsewhere on the system can share the port number.
     let all = listeners::get_all().unwrap();
     let listener = all
         .iter()
-        .find(|l| l.socket.port() == port && l.protocol == Protocol::TCP)
+        .find(|l| l.socket == addr && l.protocol == Protocol::TCP)
         .unwrap();
     assert_eq!(listener.state, SocketState::Listen);
 }
@@ -300,15 +301,16 @@ fn test_tcp_established_state() {
 fn test_tcp_listen_state_ipv6() {
     let ip = IpAddr::V6(Ipv6Addr::new(0, 0, 0, 0, 0, 0, 0, 1));
     let socket = TcpListener::bind(SocketAddr::new(ip, 0)).unwrap();
-    let port = socket.local_addr().unwrap().port();
+    let addr = socket.local_addr().unwrap();
 
+    // Match the full address: another socket elsewhere on the system can share the port number.
+    // This also pins the decoded IPv6 value.
     let all = listeners::get_all().unwrap();
     let listener = all
         .iter()
-        .find(|l| l.socket.port() == port && l.protocol == Protocol::TCP)
+        .find(|l| l.socket == addr && l.protocol == Protocol::TCP)
         .unwrap();
     assert_eq!(listener.state, SocketState::Listen);
-    // Pin the decoded v6 value; other IPv6 tests match only by port.
     assert_eq!(listener.socket.ip(), IpAddr::V6(Ipv6Addr::LOCALHOST));
 }
 

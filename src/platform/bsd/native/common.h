@@ -24,8 +24,8 @@
 #include <sys/user.h>
 #endif
 
-#if !defined(__FreeBSD__) && !defined(__NetBSD__)
-    #error "Unsupported OS: please compile on FreeBSD or NetBSD"
+#if !defined(__FreeBSD__)
+    #error "Unsupported OS: please compile on FreeBSD"
 #endif
 
 #ifdef __cplusplus
@@ -46,27 +46,17 @@ extern "C"
     struct socket_info_t
     {
         socket_address_t address;
-#if defined(__FreeBSD__)
         kvaddr_t kvaddr;
-#elif defined(__NetBSD__)
-    uint64_t kvaddr;
-#endif
         int32_t protocol;
         uint16_t port;
         int32_t state;
     };
 
-#if defined(__FreeBSD__) || defined(__NetBSD__)
     struct socket_file_t
     {
-#if defined(__FreeBSD__)
         kvaddr_t kvaddr;
-#elif defined(__NetBSD__)
-        uint64_t kvaddr;
-#endif
         pid_t pid;
     };
-#endif
 
     /**
      * sysctl_fetch - Retrieve sysctl data safely with retry protection

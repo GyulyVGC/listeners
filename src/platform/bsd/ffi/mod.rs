@@ -1,5 +1,5 @@
 use std::net::SocketAddr;
-#[cfg(any(target_os = "freebsd", target_os = "netbsd"))]
+#[cfg(target_os = "freebsd")]
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
 use crate::{Protocol, SocketState};
@@ -16,6 +16,9 @@ pub(super) mod netbsd;
 #[cfg(target_os = "openbsd")]
 pub(super) mod openbsd;
 
+#[cfg(any(target_os = "openbsd", target_os = "netbsd"))]
+mod sysctl;
+
 #[derive(Debug, Clone, Eq, PartialEq)]
 pub(super) struct SocketInfo {
     pub(super) address: SocketAddr,
@@ -25,24 +28,24 @@ pub(super) struct SocketInfo {
     pub(super) kvaddr: KvAddr,
 }
 
-// The C types below mirror `src/platform/bsd/native/common.h`. OpenBSD no longer uses the C
-// shim, so they are only needed on FreeBSD and NetBSD.
+// The C types below mirror `src/platform/bsd/native/common.h`. OpenBSD and NetBSD no longer use
+// the C shim, so they are only needed on FreeBSD.
 
-#[cfg(any(target_os = "freebsd", target_os = "netbsd"))]
+#[cfg(target_os = "freebsd")]
 #[repr(C)]
 pub(super) union CAddress {
     ipv4: [u8; 4],
     ipv6: [u8; 16],
 }
 
-#[cfg(any(target_os = "freebsd", target_os = "netbsd"))]
+#[cfg(target_os = "freebsd")]
 #[repr(C)]
 pub(super) struct CSocketAddress {
     addr: CAddress,
     family: i32,
 }
 
-#[cfg(any(target_os = "freebsd", target_os = "netbsd"))]
+#[cfg(target_os = "freebsd")]
 #[repr(C)]
 pub(super) struct CSocketInfo {
     address: CSocketAddress,
@@ -52,7 +55,7 @@ pub(super) struct CSocketInfo {
     state: i32,
 }
 
-#[cfg(any(target_os = "freebsd", target_os = "netbsd"))]
+#[cfg(target_os = "freebsd")]
 impl From<&CSocketInfo> for SocketInfo {
     fn from(value: &CSocketInfo) -> Self {
         let c_sock_addr = &value.address;
@@ -76,7 +79,7 @@ impl From<&CSocketInfo> for SocketInfo {
     }
 }
 
-#[cfg(any(target_os = "freebsd", target_os = "netbsd"))]
+#[cfg(target_os = "freebsd")]
 pub(super) fn socket_info_list(list: *mut CSocketInfo, nentries: usize) -> Vec<SocketInfo> {
     let mut sockets = Vec::new();
 
