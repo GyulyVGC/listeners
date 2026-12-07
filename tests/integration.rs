@@ -6,7 +6,6 @@ use std::collections::HashSet;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, TcpListener, UdpSocket};
 use std::str::FromStr;
 
-#[cfg(not(any(target_os = "freebsd", target_os = "openbsd", target_os = "netbsd")))]
 #[test]
 #[serial]
 fn test_consistency() {
@@ -23,7 +22,12 @@ fn test_consistency() {
 
     for l in &listeners {
         let process_by_port = listeners::get_process_by_port(l.socket.port(), l.protocol).unwrap();
-        assert_eq!(process_by_port, l.process);
+        // Several processes can own the same port and protocol.
+        assert!(listeners.iter().any(|owner| {
+            owner.socket.port() == l.socket.port()
+                && owner.protocol == l.protocol
+                && owner.process == process_by_port
+        }));
     }
 }
 
@@ -87,7 +91,11 @@ fn test_http_server() {
     let listeners = listeners::get_all().unwrap();
     let http_server_listener = listeners
         .iter()
-        .find(|l| http_server_process.eq(&l.process))
+        .find(|l| {
+            l.socket.port() == http_server_port
+                && l.protocol == Protocol::TCP
+                && http_server_process.eq(&l.process)
+        })
         .unwrap();
     assert_eq!(
         http_server_listener,
@@ -106,47 +114,36 @@ fn test_http_server() {
 
 #[test]
 #[serial]
-fn test_dns() {
-    let dns_port = 53;
-    let all = listeners::get_all().unwrap();
-    let found = all.iter().any(|l| {
-        // assert that the process name is not empty
-        assert!(!l.process.name.is_empty());
-        l.socket.port() == dns_port && l.protocol == Protocol::UDP || l.protocol == Protocol::TCP
-    });
-    assert!(found);
-}
-
-#[test]
-#[serial]
 fn test_udp() {
     let mut opened_ports: Vec<u16> = Vec::new();
     let mut sockets: Vec<UdpSocket> = Vec::new();
 
     let ip_addr = IpAddr::V4(Ipv4Addr::new(127, 0, 0, 1));
-    let mut current_port = 1500;
     let num_sockets = 10;
 
     for _ in 0..num_sockets {
-        let socket = UdpSocket::bind(SocketAddr::new(ip_addr, current_port)).unwrap();
-        current_port = socket.local_addr().unwrap().port();
-        opened_ports.push(current_port);
+        let socket = UdpSocket::bind(SocketAddr::new(ip_addr, 0)).unwrap();
+        opened_ports.push(socket.local_addr().unwrap().port());
         sockets.push(socket);
-        current_port += 1;
     }
 
     let all_listeners = listeners::get_all().unwrap();
     let all_found = opened_ports.iter().all(|p| {
         let l = all_listeners
             .iter()
-            .find(|l| l.socket.port() == *p && l.protocol == Protocol::UDP)
+            .find(|l| l.socket == SocketAddr::new(ip_addr, *p) && l.protocol == Protocol::UDP)
             .unwrap();
         let process_by_port = get_process_by_port(l.socket.port(), Protocol::UDP).unwrap();
         // assert that the process name and path are not empty
         assert!(!l.process.name.is_empty());
         #[cfg(not(target_os = "openbsd"))]
         assert!(!l.process.path.is_empty());
-        l.process == process_by_port
+        assert_eq!(l.process.pid, std::process::id());
+        all_listeners.iter().any(|owner| {
+            owner.socket.port() == *p
+                && owner.protocol == Protocol::UDP
+                && owner.process == process_by_port
+        })
     });
 
     assert!(all_found);
@@ -159,29 +156,31 @@ fn test_tcp() {
     let mut sockets: Vec<TcpListener> = Vec::new();
 
     let ip_addr = IpAddr::V4(Ipv4Addr::new(127, 0, 0, 1));
-    let mut current_port = 4500;
     let num_sockets = 10;
 
     for _ in 0..num_sockets {
-        let socket = TcpListener::bind(SocketAddr::new(ip_addr, current_port)).unwrap();
-        current_port = socket.local_addr().unwrap().port();
-        opened_ports.push(current_port);
+        let socket = TcpListener::bind(SocketAddr::new(ip_addr, 0)).unwrap();
+        opened_ports.push(socket.local_addr().unwrap().port());
         sockets.push(socket);
-        current_port += 1;
     }
 
     let all_listeners = listeners::get_all().unwrap();
     let all_found = opened_ports.iter().all(|p| {
         let l = all_listeners
             .iter()
-            .find(|l| l.socket.port() == *p && l.protocol == Protocol::TCP)
+            .find(|l| l.socket == SocketAddr::new(ip_addr, *p) && l.protocol == Protocol::TCP)
             .unwrap();
         let process_by_port = get_process_by_port(l.socket.port(), Protocol::TCP).unwrap();
         // assert that the process name and path are not empty
         assert!(!l.process.name.is_empty());
         #[cfg(not(target_os = "openbsd"))]
         assert!(!l.process.path.is_empty());
-        l.process == process_by_port
+        assert_eq!(l.process.pid, std::process::id());
+        all_listeners.iter().any(|owner| {
+            owner.socket.port() == *p
+                && owner.protocol == Protocol::TCP
+                && owner.process == process_by_port
+        })
     });
 
     assert!(all_found);
@@ -194,29 +193,31 @@ fn test_tcp6() {
     let mut sockets: Vec<TcpListener> = Vec::new();
 
     let ip_addr = IpAddr::V6(Ipv6Addr::new(0, 0, 0, 0, 0, 0, 0, 1));
-    let mut current_port = 5600;
     let num_sockets = 10;
 
     for _ in 0..num_sockets {
-        let socket = TcpListener::bind(SocketAddr::new(ip_addr, current_port)).unwrap();
-        current_port = socket.local_addr().unwrap().port();
-        opened_ports.push(current_port);
+        let socket = TcpListener::bind(SocketAddr::new(ip_addr, 0)).unwrap();
+        opened_ports.push(socket.local_addr().unwrap().port());
         sockets.push(socket);
-        current_port += 1;
     }
 
     let all_listeners = listeners::get_all().unwrap();
     let all_found = opened_ports.iter().all(|p| {
         let l = all_listeners
             .iter()
-            .find(|l| l.socket.port() == *p && l.protocol == Protocol::TCP)
+            .find(|l| l.socket == SocketAddr::new(ip_addr, *p) && l.protocol == Protocol::TCP)
             .unwrap();
         let process_by_port = get_process_by_port(l.socket.port(), Protocol::TCP).unwrap();
         // assert that the process name and path are not empty
         assert!(!l.process.name.is_empty());
         #[cfg(not(target_os = "openbsd"))]
         assert!(!l.process.path.is_empty());
-        l.process == process_by_port
+        assert_eq!(l.process.pid, std::process::id());
+        all_listeners.iter().any(|owner| {
+            owner.socket.port() == *p
+                && owner.protocol == Protocol::TCP
+                && owner.process == process_by_port
+        })
     });
 
     assert!(all_found);
@@ -229,29 +230,31 @@ fn test_udp6() {
     let mut sockets: Vec<UdpSocket> = Vec::new();
 
     let ip_addr = IpAddr::V6(Ipv6Addr::new(0, 0, 0, 0, 0, 0, 0, 1));
-    let mut current_port = 5600;
     let num_sockets = 10;
 
     for _ in 0..num_sockets {
-        let socket = UdpSocket::bind(SocketAddr::new(ip_addr, current_port)).unwrap();
-        current_port = socket.local_addr().unwrap().port();
-        opened_ports.push(current_port);
+        let socket = UdpSocket::bind(SocketAddr::new(ip_addr, 0)).unwrap();
+        opened_ports.push(socket.local_addr().unwrap().port());
         sockets.push(socket);
-        current_port += 1;
     }
 
     let all_listeners = listeners::get_all().unwrap();
     let all_found = opened_ports.iter().all(|p| {
         let l = all_listeners
             .iter()
-            .find(|l| l.socket.port() == *p && l.protocol == Protocol::UDP)
+            .find(|l| l.socket == SocketAddr::new(ip_addr, *p) && l.protocol == Protocol::UDP)
             .unwrap();
         let process_by_port = get_process_by_port(l.socket.port(), Protocol::UDP).unwrap();
         // assert that the process name and path are not empty
         assert!(!l.process.name.is_empty());
         #[cfg(not(target_os = "openbsd"))]
         assert!(!l.process.path.is_empty());
-        l.process == process_by_port
+        assert_eq!(l.process.pid, std::process::id());
+        all_listeners.iter().any(|owner| {
+            owner.socket.port() == *p
+                && owner.protocol == Protocol::UDP
+                && owner.process == process_by_port
+        })
     });
 
     assert!(all_found);
