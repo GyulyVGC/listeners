@@ -1,11 +1,11 @@
 ====================
-- Listeners: 1007
-- Processes: 105
-- Sockets: 1007
-	- TCP (IPv4): 302
-	- TCP (IPv6): 203
+- Listeners: 1009
+- Processes: 106
+- Sockets: 1009
+	- TCP (IPv4): 303
+	- TCP (IPv6): 204
 	- UDP (IPv4): 301
 	- UDP (IPv6): 201
 ====================
 
-3 ms
+5 ms
