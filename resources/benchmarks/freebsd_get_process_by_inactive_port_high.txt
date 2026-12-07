@@ -1,11 +1,11 @@
 ====================
-- Listeners: 10011
-- Processes: 1004
-- Sockets: 10011
-	- TCP (IPv4): 3002
+- Listeners: 10012
+- Processes: 1005
+- Sockets: 10012
+	- TCP (IPv4): 3003
 	- TCP (IPv6): 2001
 	- UDP (IPv4): 3004
 	- UDP (IPv6): 2004
 ====================
 
-1 ms
+2 ms

@@ -1,11 +1,11 @@
 ====================
-- Listeners: 176
-- Processes: 36
-- Sockets: 176
-	- TCP (IPv4): 68
+- Listeners: 195
+- Processes: 37
+- Sockets: 195
+	- TCP (IPv4): 82
 	- TCP (IPv6): 41
-	- UDP (IPv4): 40
-	- UDP (IPv6): 27
+	- UDP (IPv4): 44
+	- UDP (IPv6): 28
 ====================
 
 0 ms

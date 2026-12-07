@@ -1,11 +1,11 @@
 ====================
-- Listeners: 10073
-- Processes: 1025
-- Sockets: 10073
-	- TCP (IPv4): 3035
+- Listeners: 10084
+- Processes: 1026
+- Sockets: 10084
+	- TCP (IPv4): 3041
 	- TCP (IPv6): 2021
-	- UDP (IPv4): 3010
-	- UDP (IPv6): 2007
+	- UDP (IPv4): 3014
+	- UDP (IPv6): 2008
 ====================
 
-12 ms
+7 ms
