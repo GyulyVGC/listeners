@@ -21,8 +21,8 @@ pub struct BenchInfo {
 }
 
 impl BenchInfo {
-    fn get() -> Self {
-        let listeners = listeners::get_all().unwrap_or_default();
+    fn get(workers: &[Child]) -> Self {
+        let listeners = listeners::get_all().expect("failed to enumerate benchmark sockets");
         let n_listeners = listeners.len();
 
         let sockets = listeners
@@ -71,15 +71,11 @@ impl BenchInfo {
 
         // to test the "found" case: only get ports and protocols for spawned processes
         // (to avoid using ports from processes that might stop running while benchmarking)
+        let worker_pids: HashSet<_> = workers.iter().map(Child::id).collect();
         let active_ports_protos = listeners
             .iter()
             .filter(|listener| {
-                #[cfg(target_os = "windows")]
-                let process_name = "spawn_process.exe";
-                #[cfg(not(target_os = "windows"))]
-                let process_name = "spawn_process";
-
-                listener.process.name == process_name && listener.socket.port() != 0
+                worker_pids.contains(&listener.process.pid) && listener.socket.port() != 0
             })
             .map(|listener| (listener.socket.port(), listener.protocol))
             .collect();
@@ -159,33 +155,38 @@ impl SystemLoad {
         }
     }
 
-    pub fn activate(self) -> (Vec<Child>, BenchInfo) {
+    pub fn activate(self) -> (BenchmarkProcesses, BenchInfo) {
         // spawn processes
         let childs = self.spawn_processes();
 
         // get bench info
-        let bench_info = BenchInfo::get();
+        let bench_info = BenchInfo::get(&childs.0);
+        assert_eq!(
+            bench_info.active_ports_protos.len(),
+            self.num_sockets(),
+            "incomplete benchmark load"
+        );
         println!("{bench_info}");
 
         (childs, bench_info)
     }
 
     /// Spawns `tot_processes` processes, each opening `tot_sockets`/`tot_processes` ports.
-    fn spawn_processes(self) -> Vec<Child> {
+    fn spawn_processes(self) -> BenchmarkProcesses {
         let tot_processes = self.num_processes();
         let tot_sockets = self.num_sockets();
         let n_each = tot_sockets / tot_processes;
 
         println!("Spawning {tot_processes} processes, each opening {n_each} sockets...");
 
-        let mut processes: Vec<Child> = Vec::new();
+        let mut processes = BenchmarkProcesses(Vec::new());
 
         for _ in 0..tot_processes {
             let process = std::process::Command::new("target/release/spawn_process")
                 .arg(n_each.to_string())
                 .spawn()
                 .unwrap();
-            processes.push(process);
+            processes.0.push(process);
         }
 
         // wait for processes to spawn and open their ports
@@ -205,10 +206,14 @@ impl Display for SystemLoad {
     }
 }
 
-pub fn cleanup(childs: Vec<Child>) {
-    for mut process in childs {
-        let _ = process.kill();
-        let _ = process.wait();
+pub struct BenchmarkProcesses(Vec<Child>);
+
+impl Drop for BenchmarkProcesses {
+    fn drop(&mut self) {
+        for child in &mut self.0 {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
     }
 }
 

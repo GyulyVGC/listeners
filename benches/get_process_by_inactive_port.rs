@@ -1,4 +1,4 @@
-use crate::helpers::{SystemLoad, cleanup, save_chart_svg, save_info_txt};
+use crate::helpers::{SystemLoad, save_chart_svg, save_info_txt};
 use criterion::{BatchSize, Criterion, criterion_group, criterion_main};
 use rand::prelude::IteratorRandom;
 use std::hint::black_box;
@@ -22,7 +22,7 @@ fn benchmark_get_process_by_inactive_port(c: &mut Criterion, system_load: System
     let id = format!("get_process_by_inactive_port_{system_load}");
 
     // prepare bench
-    let (sockets, bench_info) = system_load.activate();
+    let (_processes, bench_info) = system_load.activate();
 
     let inactive_ports_protos = &bench_info.inactive_ports_protos;
 
@@ -43,9 +43,6 @@ fn benchmark_get_process_by_inactive_port(c: &mut Criterion, system_load: System
     // save files
     save_chart_svg(&id, &bench_info);
     save_info_txt(&id, &bench_info);
-
-    // cleanup bench
-    cleanup(sockets);
 }
 
 criterion_group!(
