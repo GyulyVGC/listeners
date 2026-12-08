@@ -6,8 +6,10 @@ All releases with the relative changes are documented in this file.
 ### Changed
 - Lighten the dependency tree: drop `byteorder` on macOS, and use `windows-sys` instead of `windows` on Windows ([#60](https://github.com/GyulyVGC/listeners/pull/60))
 - OpenBSD: replace the C shim with pure Rust built on `libc` ([#66](https://github.com/GyulyVGC/listeners/pull/66))
+- NetBSD: replace the C shim with pure Rust built on `libc` ([#70](https://github.com/GyulyVGC/listeners/pull/70))
 ### Fixed
 - OpenBSD: fix a heap buffer overflow when listing a process's sockets ([#66](https://github.com/GyulyVGC/listeners/pull/66))
+- NetBSD: avoid reading uninitialized memory when a process exits during a name lookup ([#70](https://github.com/GyulyVGC/listeners/pull/70))
 
 ## [0.6.1] - 2026-08-02
 ### Fixed
