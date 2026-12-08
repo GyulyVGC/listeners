@@ -33,7 +33,8 @@ pub(in crate::platform::bsd) fn get_all_processes() -> io::Result<HashSet<Proces
         c_int::MAX,
     ];
 
-    let procs = sysctl_array::<libc::kinfo_proc>(&mib)?;
+    // SAFETY: KERN_PROC returns kinfo_proc records of the size specified in the MIB.
+    let procs = unsafe { sysctl_array::<libc::kinfo_proc>(&mib) }?;
 
     Ok(procs.iter().map(ProcessInfo::from).collect())
 }
@@ -48,7 +49,8 @@ pub(in crate::platform::bsd) fn get_sockets(pid: i32) -> io::Result<Vec<SocketIn
         c_int::MAX,
     ];
 
-    let files = sysctl_array::<libc::kinfo_file>(&mib)?;
+    // SAFETY: KERN_FILE returns kinfo_file records of the size specified in the MIB.
+    let files = unsafe { sysctl_array::<libc::kinfo_file>(&mib) }?;
 
     Ok(files.iter().filter_map(socket_info).collect())
 }

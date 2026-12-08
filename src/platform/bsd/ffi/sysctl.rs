@@ -1,4 +1,4 @@
-//! Safe helpers around `sysctl(3)` shared by the BSD backends.
+//! Helpers around `sysctl(3)` shared by the BSD backends.
 
 use std::{
     ffi::{c_char, c_int, c_uint},
@@ -13,9 +13,11 @@ const SYSCTL_RETRIES: usize = 3;
 /// Queries the required size first, then reads into a buffer of that size. If the data grew
 /// in between and the kernel reports `ENOMEM`, it retries up to [`SYSCTL_RETRIES`] times.
 ///
-/// `T` must be a plain C struct for which any bit pattern is valid, such as the `kinfo_*`
-/// structs from `libc`.
-pub(super) fn sysctl_array<T: Copy>(mib: &[c_int]) -> io::Result<Vec<T>> {
+/// # Safety
+///
+/// `mib` must select a query that writes initialized, valid `T` records using
+/// the same layout and element size as `T`.
+pub(super) unsafe fn sysctl_array<T: Copy>(mib: &[c_int]) -> io::Result<Vec<T>> {
     let elem_size = size_of::<T>();
     let mib_len =
         c_uint::try_from(mib.len()).map_err(|_| io::Error::from(io::ErrorKind::InvalidInput))?;
@@ -65,7 +67,7 @@ pub(super) fn sysctl_array<T: Copy>(mib: &[c_int]) -> io::Result<Vec<T>> {
             // Never trust the reported length beyond what the buffer holds.
             let written = len_bytes.min(buf_bytes);
             // SAFETY: the kernel initialized the first `written` bytes, which never exceeds the
-            // capacity. `T` is plain data, so every whole element in that range is valid.
+            // capacity. The caller guarantees that each complete record is a valid `T`.
             unsafe { buf.set_len(written / elem_size) };
             return Ok(buf);
         }

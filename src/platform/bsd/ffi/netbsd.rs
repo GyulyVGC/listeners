@@ -39,7 +39,8 @@ pub(in crate::platform::bsd) fn get_kvaddr_to_pid_table() -> io::Result<HashMap<
         c_int::MAX,
     ];
 
-    let files = sysctl_array::<libc::kinfo_file>(&mib)?;
+    // SAFETY: KERN_FILE2 returns kinfo_file records of the size specified in the MIB.
+    let files = unsafe { sysctl_array::<libc::kinfo_file>(&mib) }?;
 
     Ok(files
         .iter()
@@ -58,7 +59,8 @@ pub(in crate::platform::bsd) fn get_process_name(pid: i32) -> io::Result<String>
         1,
     ];
 
-    let procs = sysctl_array::<libc::kinfo_proc2>(&mib)?;
+    // SAFETY: KERN_PROC2 returns kinfo_proc2 records of the size specified in the MIB.
+    let procs = unsafe { sysctl_array::<libc::kinfo_proc2>(&mib) }?;
 
     // The kernel returns no entry, not an error, for a PID that no longer exists.
     procs
@@ -108,7 +110,8 @@ pub(in crate::platform::bsd) fn get_process_path(pid: i32) -> io::Result<String>
 /// Reads the PCB list behind the sysctl `name` (for example `net.inet.tcp.pcblist`).
 fn fetch_sockets(name: &CStr) -> io::Result<Vec<SocketInfo>> {
     let mib = pcblist_mib(name)?;
-    let pcbs = sysctl_array::<libc::kinfo_pcb>(&mib)?;
+    // SAFETY: The protocol pcblist query returns kinfo_pcb records of the size specified in the MIB.
+    let pcbs = unsafe { sysctl_array::<libc::kinfo_pcb>(&mib) }?;
 
     Ok(pcbs.iter().filter_map(socket_info).collect())
 }
